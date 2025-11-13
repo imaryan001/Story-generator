@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Story Generator </title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #090979, #4b0082);
+            font-family: "Poppins", sans-serif;
+            color: white;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.12);
+            padding: 25px;
+            width: 55%;
+            margin: auto;
+            border-radius: 18px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 25px rgba(255,255,255,0.2);
+        }
+
+        input, select {
+            padding: 14px;
+            margin: 10px;
+            width: 80%;
+            border-radius: 10px;
+            border: none;
+            font-size: 17px;
+        }
+
+        button {
+            padding: 14px 30px;
+            border: none;
+            background: #00eaff;
+            font-size: 17px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            transition: 0.3s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: white;
+            color: black;
+            box-shadow: 0 0 20px white;
+        }
+
+        .btn-random {
+            background: #ff9800;
+            color: white;
+            padding: 10px 14px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-random:hover {
+            background: #ff6a00;
+        }
+
+        #storyBox {
+            background: rgba(0,0,0,0.3);
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+            text-align: justify;
+            line-height: 1.7;
+            font-size: 18px;
+            max-height: 450px;
+            overflow-y: auto;
+            opacity: 0;
+            transition: 1s;
+        }
+
+        .loader {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: 6px solid white;
+            border-top: 6px solid #00eaff;
+            animation: spin 1s linear infinite;
+            margin: auto;
+            margin-top: 20px;
+            display: none;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<h1>✨ Story Generator  ✨</h1>
+
+<div class="container">
+
+    <input type="text" id="title" placeholder="Eg: The Lost Kingdom of Aryavarta">
+    <input type="text" id="region" placeholder="Eg: Ancient India, Rajasthan Desert">
+    <input type="text" id="keywords" placeholder="Eg: temples, spirits, treasure">
+
+    <select id="tone">
+        <option value="">-- Select Tone --</option>
+        <option value="mystical">Mystical</option>
+        <option value="warm">Warm</option>
+        <option value="adventurous">Adventurous</option>
+        <option value="dark">Dark</option>
+        <option value="romantic">Romantic</option>
+    </select>
+
+    <select id="length">
+        <option value="">-- Select Length --</option>
+        <option value="short">Short (150+ words)</option>
+        <option value="long">Long (350+ words)</option>
+    </select>
+
+    <br>
+    <button onclick="generateStory()">Generate Story</button>
+    <button onclick="downloadPDF()">Download PDF</button>
+    <button onclick="speakStory()">Voice Narration</button>
+    <button onclick="stopNarration()">Stop Narration</button>
+    <button onclick="saveStory()">Save Story</button>
+    <button onclick="loadStories()">View Saved Stories</button>
+    <button class="btn-random" id="randomBtn">🔀 Random Details</button>
+
+    <div class="loader" id="loader"></div>
+    <div id="storyBox"></div>
+    <div id="savedStories"></div>
+</div>
+
+<script>
+// Story templates
+const intros = [
+    "Once upon a time in {region}, where forgotten legends slept beneath the soil,",
+    "In the mystical kingdom of {region}, wrapped in the arms of ancient magic,",
+    "Centuries ago, deep within {region}, where spirits guarded sacred temples,"
+];
+
+const middles = [
+    "there lived a legend named {title} whose name echoed across generations.",
+    "the people believed {title} was destined to uncover hidden secrets.",
+    "ancient stories spoke of {title}, a hero born for greatness."
+];
+
+const endings = [
+    "Since that day, the tale of {title} lived forever in wisdom and memory.",
+    "{title} became a legend, told beneath the stars and etched in stone.",
+    "Children in {region} still whisper the name of {title} when night grows silent."
+];
+
+// Random generator data
+const randomTitles = [
+    "The Lost Kingdom of Aryavarta",
+    "The Temple of Whispering Shadows",
+    "The Golden Fort of Rajputana",
+    "Night of a Thousand Lamps",
+    "Colors of War & Peace",
+    "The Demon Slayer Prince",
+    "The Birth of the Sun Warrior",
+    "The Prince and the Princess of the Enchanted Forest"
+];
+
+const randomRegions = [
+    "Ancient India",
+    "Ayodhya",
+    "Mathura",
+    "Varanasi",
+    "Himalayan Village",
+    "Rajasthan Desert",
+    "Sarayu River Plains",
+    "Enchanted Forest"
+];
+
+const randomTones = ["mystical","warm","adventurous","dark","romantic"];
+
+const randomKeywords = [
+    "temples, spirits, hidden treasure",
+    "Diwali, lamps, lost child",
+    "Holi, colors, soldiers, reunion",
+    "Dussehra, bow and arrow, demons",
+    "Ram Navami, gods, prophecy",
+    "enchanted forest, magical creatures, royal love, secret adventure"
+];
+
+let finalStory = "";
+let speechSynthesisUtterance;
+
+// Utility random function
+function random(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+// Generate Story
+function generateStory() {
+    let title = document.getElementById("title").value;
+    let region = document.getElementById("region").value;
+    let tone = document.getElementById("tone").value;
+    let length = document.getElementById("length").value;
+    let keywords = document.getElementById("keywords").value;
+
+    if(!title || !region || !tone || !length || !keywords){
+        alert("⚠ Please fill all fields!");
+        return;
+    }
+
+    document.getElementById("storyBox").innerHTML = "";
+    document.getElementById("storyBox").style.opacity = 0;
+    document.getElementById("loader").style.display = "block";
+
+    setTimeout(() => {
+        let intro = random(intros).replace("{region}", region);
+        let middle = random(middles).replace("{title}", title);
+        let ending = random(endings).replace("{title}", title).replace("{region}", region);
+
+        let toneText = {
+            mystical: "Magic floated through the air, bending dreams and reality together.",
+            warm: "Sunlight kissed the land, filling hearts with hope and peace.",
+            dark: "Shadows stretched across the land, whispering ancient curses.",
+            adventurous: "Every mountain, river and forest called for courage and discovery.",
+            romantic: "Love blossomed between the prince and princess, inspiring all around."
+        }[tone];
+
+        let body = "";
+        if(length=="long"){
+            while(body.split(" ").length < 350){
+                body += ` ${toneText} The journey continued, filled with ${keywords}. Adventures and mysteries unfolded with every step.`;
+            }
+        }
+
+        finalStory = intro + " " + middle + " " + body + " " + ending;
+        document.getElementById("loader").style.display = "none";
+        typeWriter(finalStory, document.getElementById("storyBox"));
+    },1500);
+}
+
+// Typing animation
+function typeWriter(text, box){
+    let words = text.split(" ");
+    let i=0;
+    box.style.opacity = 1;
+    function type(){
+        if(i<words.length){
+            box.innerHTML += words[i]+" ";
+            i++;
+            box.scrollTop = box.scrollHeight;
+            setTimeout(type,45);
+        }
+    }
+    type();
+}
+
+// Download as text
+function downloadPDF(){
+    if(!finalStory){ alert("Generate a story first!"); return; }
+    let a = document.createElement("a");
+    let blob = new Blob([finalStory], {type:"text/plain"});
+    a.href = URL.createObjectURL(blob);
+    a.download = "story.txt";
+    a.click();
+}
+
+// Text to speech
+function speakStory(){
+    if(!finalStory){ alert("Generate a story first!"); return; }
+    speechSynthesis.cancel(); // stop previous speech
+    speechSynthesisUtterance = new SpeechSynthesisUtterance(finalStory);
+    speechSynthesisUtterance.rate = 1;
+    speechSynthesisUtterance.pitch = 1;
+    window.speechSynthesis.speak(speechSynthesisUtterance);
+}
+
+// Stop narration
+function stopNarration(){
+    window.speechSynthesis.cancel();
+}
+
+// Save story
+function saveStory(){
+    if(!finalStory){ alert("Generate a story first!"); return; }
+    let saved = JSON.parse(localStorage.getItem("stories")||"[]");
+    saved.push(finalStory);
+    localStorage.setItem("stories", JSON.stringify(saved));
+    alert("Story Saved ✅");
+}
+
+// Load saved stories
+function loadStories(){
+    let saved = JSON.parse(localStorage.getItem("stories")||"[]");
+    if(saved.length==0){ alert("No saved stories found"); return; }
+    let output = "<h2>Saved Stories</h2>";
+    saved.forEach((story,i)=>{
+        output += `<p><b>Story ${i+1}:</b><br>${story}<hr></p>`;
+    });
+    document.getElementById("savedStories").innerHTML = output;
+}
+
+// Random Generator Button
+document.getElementById("randomBtn").addEventListener("click", ()=>{
+    document.getElementById("title").value = random(randomTitles);
+    document.getElementById("region").value = random(randomRegions);
+    document.getElementById("tone").value = random(randomTones);
+    document.getElementById("keywords").value = random(randomKeywords);
+    document.getElementById("length").value = "long";
+});
+</script>
+
+</body>
+</html>

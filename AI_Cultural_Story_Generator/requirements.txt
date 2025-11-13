@@ -1,0 +1,7 @@
+flask
+transformers
+torch
+markovify
+jinja2
+Flask==2.3.2
+openai==1.33.0
